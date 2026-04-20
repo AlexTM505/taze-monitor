@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}{{ site.name }}{% endblock %}
+
+{% block content %}
+<section class="panel detail-hero">
+    <div>
+        <p class="eyebrow">Sahypa maglumatlary</p>
+        <h2>{{ site.name }}</h2>
+        <p class="muted">{{ site.url }}</p>
+    </div>
+    <div class="detail-actions">
+        <a href="{% url 'site-check' site.pk %}" class="button">El bilen barla</a>
+        <a href="{% url 'site-edit' site.pk %}" class="button ghost">Redaktirle</a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card">
+        <span>Soňky ýagdaý</span>
+        <strong>{{ site.last_status }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>HTTP status</span>
+        <strong>{{ site.last_status_code|default:"-" }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>Jogap wagty</span>
+        <strong>{{ site.last_response_time|default:"-" }} s</strong>
+    </article>
+    <article class="stat-card warning">
+        <span>Yzygiderli fail</span>
+        <strong>{{ site.consecutive_failures }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>HTTP status</span>
+        <strong>{{ site.http_status_code|default:"-" }}</strong>
+    </article>
+    <article class="stat-card">
+        <span>HTTPS status</span>
+        <strong>{{ site.https_status_code|default:"-" }}</strong>
+    </article>
+    <article class="stat-card {% if site.ssl_expires_soon %}danger{% endif %}">
+        <span>SSL ýagdaýy</span>
+        <strong>{% if site.ssl_expires_soon %}Möhleti golaý{% else %}Kadaly{% endif %}</strong>
+    </article>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h3>Domain maglumatlary</h3>
+    </div>
+    <div class="site-meta-grid">
+        <div>
+            <span>Domain</span>
+            <strong>{{ site.domain_name|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>IP salgysy</span>
+            <strong>{{ site.domain_ip|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>Port</span>
+            <strong>{{ site.domain_port|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>Path</span>
+            <strong>{{ site.domain_path|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>Nameserverler</span>
+            <strong>{{ site.domain_nameservers|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>HTTP www</span>
+            <strong>{{ site.http_www_status_code|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>HTTPS www</span>
+            <strong>{{ site.https_www_status_code|default:"Tapylmady" }}</strong>
+        </div>
+        <div>
+            <span>Redirect</span>
+            <strong>{{ site.redirect_url|default:"Redirect ýok" }}</strong>
+        </div>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h3>SSL sertifikat maglumatlary</h3>
+    </div>
+    {% if site.has_ssl %}
+        <div class="site-meta-grid">
+            <div>
+                <span>Beriji gurama</span>
+                <strong>{{ site.ssl_issuer|default:"Tapylmady" }}</strong>
+            </div>
+            <div>
+                <span>Sertifikat alynan wagt</span>
+                <strong>{{ site.ssl_issued_at|date:"Y-m-d H:i"|default:"Tapylmady" }}</strong>
+            </div>
+            <div>
+                <span>Möhleti dolýan wagt</span>
+                <strong>{{ site.ssl_expires_at|date:"Y-m-d H:i"|default:"Tapylmady" }}</strong>
+            </div>
+            <div>
+                <span>Sertifikat eýesi</span>
+                <strong>{{ site.ssl_subject|default:"Tapylmady" }}</strong>
+            </div>
+        </div>
+    {% else %}
+        <p class="muted">Bu URL `https://` ulanmaýar, şonuň üçin SSL maglumatlary görkezilmeýär.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <h3>Barlag history</h3>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Wagt</th>
+                    <th>Ýagdaý</th>
+                    <th>HTTP</th>
+                    <th>Jogap wagty</th>
+                    <th>Ýalňyşlyk</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in site.logs.all %}
+                    <tr>
+                        <td>{{ log.checked_at|date:"Y-m-d H:i:s" }}</td>
+                        <td><span class="badge {% if log.is_up %}success{% else %}danger{% endif %}">{{ log.status_label }}</span></td>
+                        <td>{{ log.status_code|default:"-" }}</td>
+                        <td>{{ log.response_time|default:"-" }} s</td>
+                        <td>{{ log.error_message|default:"-" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="empty-state">Entäk history ýok.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

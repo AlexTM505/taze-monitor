@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Sahypa formasy{% endblock %}
+
+{% block content %}
+<section class="panel form-panel">
+    <div class="panel-header">
+        <h2>{% if object %}Sahypany redaktirle{% else %}Täze sahypa goş{% endif %}</h2>
+    </div>
+    <p class="muted">Sahypa ady awtomatiki URL-den alynýar.</p>
+    <form method="post" class="site-form">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="form-row">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                    <small class="muted">{{ field.help_text }}</small>
+                {% endif %}
+                {% for error in field.errors %}
+                    <small class="error-text">{{ error }}</small>
+                {% endfor %}
+            </div>
+        {% endfor %}
+        <div class="form-actions">
+            <button type="submit" class="button">Ýatda sakla</button>
+            <a href="{% url 'dashboard' %}" class="button ghost">Yza gaýt</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

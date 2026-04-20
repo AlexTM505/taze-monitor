@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Pozmak{% endblock %}
+
+{% block content %}
+<section class="panel form-panel">
+    <div class="panel-header">
+        <h2>Sahypany pozmak</h2>
+    </div>
+    <p><strong>{{ object.name }}</strong> ýazgysyny pozmak isleýärsiňizmi?</p>
+    <form method="post" class="form-actions">
+        {% csrf_token %}
+        <button type="submit" class="button danger-fill">Hawa, poz</button>
+        <a href="{% url 'dashboard' %}" class="button ghost">Ýok, yza</a>
+    </form>
+</section>
+{% endblock %}

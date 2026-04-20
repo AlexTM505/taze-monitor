@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="monitor-shell">
+    <aside class="monitor-sidebar">
+        <div class="sidebar-head">
+            <div>
+                <p class="section-kicker">Sahypalar</p>
+                <h3>{{ sites|length }} ýazgy</h3>
+            </div>
+            <div class="sidebar-head-actions">
+                {% if selected_site %}
+                    <a href="{% url 'refresh-all' %}?site={{ selected_site.pk }}" class="mini-refresh">↻</a>
+                {% endif %}
+                <span class="badge muted-badge">{{ site_stats.active|default:0 }} aktiw</span>
+            </div>
+        </div>
+        <div class="sidebar-list">
+            {% for site in sites %}
+                <article class="sidebar-site {% if selected_site and selected_site.pk == site.pk %}active{% endif %}">
+                    <div class="sidebar-site-top">
+                        <div class="sidebar-site-name">
+                            <span class="site-dot {% if site.last_status == 'UP' %}up{% elif site.last_status == 'DOWN' %}down{% else %}idle{% endif %}"></span>
+                            <strong>{{ site.name }}</strong>
+                        </div>
+                        <div class="sidebar-site-tools">
+                            <a href="{% if selected_site and selected_site.pk == site.pk %}{% url 'dashboard' %}{% else %}{% url 'dashboard' %}?site={{ site.pk }}{% endif %}" class="info-trigger" title="Information">i</a>
+                        </div>
+                    </div>
+                    <p class="sidebar-url">{{ site.url }}</p>
+                    <div class="sidebar-site-bottom">
+                        <span class="badge {% if site.last_status == 'UP' %}success{% elif site.last_status == 'DOWN' %}danger{% else %}muted-badge{% endif %}">
+                            {{ site.last_status }}
+                        </span>
+                        <strong class="sidebar-latency">
+                            {% if site.last_response_time %}
+                                {{ site.last_response_time|floatformat:3 }}s
+                            {% else %}
+                                ---
+                            {% endif %}
+                        </strong>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-block">
+                    <strong>Entäk sahypa ýok</strong>
+                    <p class="muted">Ilkinji URL goşup başlap bilersiňiz.</p>
+                </div>
+            {% endfor %}
+        </div>
+    </aside>
+
+    <div class="monitor-main">
+        {% if selected_site %}
+            <section class="panel monitor-card">
+                <div class="monitor-card-head">
+                    <div>
+                        <div class="monitor-title-row">
+                            <h2>{{ selected_site.name }}</h2>
+                            {% if selected_site.is_alerting %}
+                                <span class="badge warning">GARAŞYLÝAR</span>
+                            {% endif %}
+                            {% if selected_site.ssl_expires_soon %}
+                                <span class="badge danger">SSL SOON</span>
+                            {% endif %}
+                        </div>
+                        <a href="{{ selected_site.url }}" target="_blank" rel="noreferrer" class="monitor-link">{{ selected_site.url }}</a>
+                    </div>
+                    <div class="icon-actions">
+                        <a href="{% url 'site-toggle' selected_site.pk %}" class="icon-button" title="Toggle">
+                            {% if selected_site.is_active %}||{% else %}&#9654;{% endif %}
+                        </a>
+                        <a href="{% url 'site-edit' selected_site.pk %}" class="icon-button" title="Edit">&#9881;</a>
+                        <a href="{% url 'site-delete' selected_site.pk %}" class="icon-button danger-button" title="Delete">&#128465;</a>
+                    </div>
+                </div>
+
+                <div class="metric-row">
+                    <div class="mini-metric">
+                        <span>Status</span>
+                        <strong class="{% if selected_site.last_status == 'UP' %}text-success{% elif selected_site.last_status == 'DOWN' %}text-danger{% endif %}">
+                            {{ selected_site.last_status|default:"---" }}
+                        </strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>Jogap wagty</span>
+                        <strong>
+                            {% if selected_site.last_response_time %}
+                                {{ selected_site.last_response_time|floatformat:3 }}s
+                            {% else %}
+                                ---
+                            {% endif %}
+                        </strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>Interval</span>
+                        <strong>{{ selected_site.check_interval }}s</strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>Soňky barlag</span>
+                        <strong>{{ selected_last_checked_human }}</strong>
+                    </div>
+                </div>
+
+                <div class="metric-row protocol-row">
+                    <div class="mini-metric">
+                        <span>HTTP status</span>
+                        <strong>{{ selected_site.http_status_code|default:"---" }}</strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>HTTPS status</span>
+                        <strong>{{ selected_site.https_status_code|default:"---" }}</strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>Domain</span>
+                        <strong>{{ selected_site.domain_name|default:"---" }}</strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>IP</span>
+                        <strong>{{ selected_site.domain_ip|default:"---" }}</strong>
+                    </div>
+                </div>
+
+                <div class="metric-row protocol-row">
+                    <div class="mini-metric">
+                        <span>HTTP www</span>
+                        <strong>{{ selected_site.http_www_status_code|default:"---" }}</strong>
+                    </div>
+                    <div class="mini-metric">
+                        <span>HTTPS www</span>
+                        <strong>{{ selected_site.https_www_status_code|default:"---" }}</strong>
+                    </div>
+                    <div class="mini-metric metric-wide">
+                        <span>Redirect</span>
+                        <strong class="break-anywhere">{{ selected_site.redirect_url|default:"Redirect ýok" }}</strong>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel chart-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="section-kicker">Jogap wagty taryhy</p>
+                        <h3>Soňky barlaglar</h3>
+                    </div>
+                    <span class="muted">ms</span>
+                </div>
+                <div class="chart-box">
+                    {% if selected_chart.points %}
+                        <svg viewBox="0 0 520 240" class="response-chart" preserveAspectRatio="none" aria-label="Response chart">
+                            <line x1="0" y1="40" x2="520" y2="40" class="chart-grid"></line>
+                            <line x1="0" y1="100" x2="520" y2="100" class="chart-grid"></line>
+                            <line x1="0" y1="160" x2="520" y2="160" class="chart-grid"></line>
+                            <line x1="0" y1="220" x2="520" y2="220" class="chart-grid"></line>
+                            <path d="{{ selected_chart.path }}" class="chart-line"></path>
+                            {% for point in selected_chart.points %}
+                                <circle cx="{{ point.x }}" cy="{{ point.y }}" r="4" class="chart-point"></circle>
+                                <text x="{{ point.x }}" y="236" class="chart-label" text-anchor="middle">{{ point.label }}</text>
+                            {% endfor %}
+                        </svg>
+                    {% else %}
+                        <div class="empty-chart">Heniz grafik üçin ýeterlik log ýok.</div>
+                    {% endif %}
+                </div>
+            </section>
+
+            <section class="panel logs-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="section-kicker">Log we taryh</p>
+                        <h3>Soňky ýazgylar</h3>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Wagt</th>
+                                <th>Status</th>
+                                <th>Kody</th>
+                                <th>Jogap</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in selected_logs %}
+                                <tr>
+                                    <td>{{ log.checked_at|date:"H:i:s, d M" }}</td>
+                                    <td><span class="badge {% if log.is_up %}success{% else %}danger{% endif %}">{{ log.status_label }}</span></td>
+                                    <td>{{ log.status_code|default:"---" }}</td>
+                                    <td>
+                                        {% if log.response_time %}
+                                            {{ log.response_time|floatformat:3 }}s
+                                        {% else %}
+                                            ---
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="4" class="empty-state">Heniz barlag logy ýok.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel ssl-compact-panel">
+                <div class="panel-header">
+                    <div>
+                        <p class="section-kicker">Domain we SSL</p>
+                        <h3>Tehniki maglumatlar</h3>
+                    </div>
+                </div>
+                <div class="site-meta-grid">
+                    <div><span>Domain</span><strong>{{ selected_site.domain_name|default:"Tapylmady" }}</strong></div>
+                    <div><span>Port</span><strong>{{ selected_site.domain_port|default:"Tapylmady" }}</strong></div>
+                    <div><span>Path</span><strong>{{ selected_site.domain_path|default:"Tapylmady" }}</strong></div>
+                    <div><span>IP</span><strong>{{ selected_site.domain_ip|default:"Tapylmady" }}</strong></div>
+                    <div><span>Nameserver</span><strong>{{ selected_site.domain_nameservers|default:"Tapylmady" }}</strong></div>
+                    <div><span>HTTP</span><strong>{{ selected_site.http_status_code|default:"Tapylmady" }}</strong></div>
+                    <div><span>HTTPS</span><strong>{{ selected_site.https_status_code|default:"Tapylmady" }}</strong></div>
+                    <div><span>HTTP www</span><strong>{{ selected_site.http_www_status_code|default:"Tapylmady" }}</strong></div>
+                    <div><span>HTTPS www</span><strong>{{ selected_site.https_www_status_code|default:"Tapylmady" }}</strong></div>
+                    <div><span>Redirect URL</span><strong>{{ selected_site.redirect_url|default:"Redirect ýok" }}</strong></div>
+                    <div><span>SSL beriji</span><strong>{{ selected_site.ssl_issuer|default:"Tapylmady" }}</strong></div>
+                    <div><span>SSL ýagdaýy</span><strong>{% if selected_site.ssl_expires_soon %}Möhleti golaý{% else %}Kadaly{% endif %}</strong></div>
+                    <div><span>SSL eýesi</span><strong>{{ selected_site.ssl_subject|default:"Tapylmady" }}</strong></div>
+                    <div><span>Berlen wagty</span><strong>{{ selected_site.ssl_issued_at|date:"Y-m-d H:i"|default:"Tapylmady" }}</strong></div>
+                    <div><span>Möhleti</span><strong>{{ selected_site.ssl_expires_at|date:"Y-m-d H:i"|default:"Tapylmady" }}</strong></div>
+                </div>
+            </section>
+        {% else %}
+            <div class="info-placeholder">
+                <div class="info-placeholder-card">
+                    <span class="info-placeholder-icon">i</span>
+                    <strong>Maglumatlary görmek üçin hostyň gapdalyndaky `i` düwmesine bas</strong>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

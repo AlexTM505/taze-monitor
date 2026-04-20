@@ -1,0 +1,32 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Web Monitoring{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <h1 class="brand"><a href="{% url 'dashboard' %}"><span class="brand-mark">+</span> MANA MONITORING</a></h1>
+            <nav class="topnav">
+                <a href="{% url 'refresh-all' %}" class="button ghost small">Refresh</a>
+                <a href="{% url 'site-add' %}" class="button small">Sahypa goş</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container page">
+        {% if messages %}
+            <div class="messages">
+                {% for message in messages %}
+                    <div class="message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
